@@ -40,7 +40,9 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 #play.on::before{transform:translate(-50%,-50%);clip-path:polygon(0 0,42% 0,42% 100%,58% 100%,58% 0,100% 0,100% 100%,0 100%,0 0)}
 
 .side{padding:20px 16px 48px}
-.video{aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin-bottom:14px;background:#352f2f}
+.video{overflow:hidden;background:#000}
+.video:not(.open){position:absolute;visibility:hidden;pointer-events:none}
+#close{display:none}
 .video iframe{display:block;width:100%;height:100%;border:0}
 h1{margin:0 4px 10px;color:#fff;font-size:26px;line-height:1.2}
 ol{list-style:none;margin:0;padding:0;overflow:hidden;background:var(--glass);border-radius:14px}
@@ -52,12 +54,25 @@ li button[aria-current=true]{background:rgba(255,255,255,.6)}
 .weeks button{min-height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.32);font-weight:700}
 .weeks button[aria-pressed=true]{background:var(--glass)}
 
-@media(max-width:899px){.poster{-webkit-mask:linear-gradient(#000 95%,transparent);mask:linear-gradient(#000 95%,transparent)}}
+@media(max-width:899px){
+ body{min-height:100vh;min-height:100svh;display:grid;place-items:center;background:linear-gradient(#526f91 30%,#8a8588 70%)}
+ main{position:relative;width:min(100vw,max(75svh,420px));container-type:inline-size}
+ .poster{-webkit-mask:linear-gradient(transparent,#000 2%,#000 96%,transparent);mask:linear-gradient(transparent,#000 2%,#000 96%,transparent)}
+ .side{display:none}
+ .video,.video:not(.open){position:absolute;left:0;top:18.6cqw;width:100%;height:59.6cqw}
+ #close{display:block;position:absolute;right:0;bottom:100%;width:48px;height:48px}
+ .video.open{overflow:visible}
+ #close::before,#close::after{content:"";position:absolute;left:14px;top:23px;width:20px;height:3px;border-radius:2px;background:#fff;transform:rotate(45deg)}
+ #close::after{transform:rotate(-45deg)}
+}
 @media(min-width:900px){
  body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(images/sky.jpg) center/cover}
- main{min-height:100vh;display:grid;grid-template-columns:auto minmax(0,440px);justify-content:center;align-items:center;gap:56px;padding:28px 40px}
- .poster{width:min(calc((100vh - 56px)*.7497),50vw,760px);border-radius:14px;overflow:hidden}
- .side{padding:0}
+ main{min-height:100vh;display:grid;grid-template-columns:auto minmax(0,440px);justify-content:center;align-content:center;align-items:center;column-gap:56px;padding:28px 40px}
+ .poster{grid-row:1/3;width:min(calc((100vh - 56px)*.7497),50vw,760px);border-radius:14px;overflow:hidden}
+ .video{grid-column:2;grid-row:1;align-self:end;aspect-ratio:16/9;border-radius:14px;margin-bottom:16px}
+ .video:not(.open){width:440px;left:0;top:0}
+ .side{grid-column:2;grid-row:1/3;padding:0}
+ .video.open~.side{grid-row:2;align-self:start}
  h1{font-size:32px}
  li button:hover{background:rgba(255,255,255,.4)}
 }
@@ -72,81 +87,104 @@ li button[aria-current=true]{background:rgba(255,255,255,.6)}
   <input class="bar" id="seek" type="range" min="0" max="1000" value="772" aria-label="재생 위치">
   <span class="time" id="t0">2:00</span><span class="time" id="t1">-1:30</span>
   <button class="hit" id="prev" aria-label="이전 곡"></button>
-  <a class="hit" id="play" target="_blank" rel="noopener" aria-label="재생"></a>
+  <button class="hit" id="play" aria-label="재생"></button>
   <button class="hit" id="next" aria-label="다음 곡"></button>
   <input class="bar" id="vol" type="range" min="0" max="100" value="100" aria-label="음량">
  </section>
+ <div class="video" id="video"><div id="yt"></div><button id="close" aria-label="영상 닫기"></button></div>
  <section class="side">
-  <div class="video" id="video" hidden><div id="yt"></div></div>
   <h1 id="week"></h1>
   <ol id="list"></ol>
   <div class="weeks" id="weeks" hidden></div>
  </section>
 </main>
-<script src="playlist.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const vid=l=>(String(l||'').match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/)||[])[1]||'';
 const day=d=>{const[,m,n]=d.split('-');return `${+m}월 ${+n}일`};
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-let w=0,i=0,api=false,player=null,ready=false,loaded='',playing=false,drag=false;
-const song=()=>PLAYLIST[w].songs[i];
+let weeks=[],w=0,i=0,player=null,ready=false,want=false,loaded='',playing=false,started=false,drag=false;
+const songs=()=>weeks[w].songs,song=()=>songs()[i];
 const fill=(e,v)=>{e.value=v;e.style.setProperty('--p',v/e.max*100+'%')};
 const state=on=>{playing=on;$('play').classList.toggle('on',on);$('play').setAttribute('aria-label',on?'일시정지':'재생')};
 
+function parse(text){
+  const out=[];
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.trim();
+    if(!line||line[0]==='#')continue;
+    const d=line.match(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})\.?$/);
+    if(d){out.push({date:[d[1],d[2].padStart(2,'0'),d[3].padStart(2,'0')].join('-'),songs:[]});continue}
+    if(!out.length)continue;
+    const p=line.split('|').map(x=>x.trim()),k=p.findIndex(x=>vid(x));
+    if(k<0)continue;
+    const link=p.splice(k,1)[0];
+    out[out.length-1].songs.push({title:p[0]||'',artist:p[1]||'',id:vid(link)});
+  }
+  return out.filter(x=>x.songs.length).sort((a,b)=>b.date.localeCompare(a.date));
+}
 function show(){
-  const s=song(),id=vid(s.link);
-  $('title').textContent=s.title;$('artist').textContent=s.artist||'';
-  $('play').href=id?'https://www.youtube.com/watch?v='+id:'https://www.youtube.com/results?search_query='+encodeURIComponent(s.title+' '+(s.artist||''));
-  const a=$('art');a.hidden=true;a.onload=()=>a.hidden=false;
-  if(id)a.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';else a.removeAttribute('src');
+  const s=song();
+  $('title').textContent=s.title;$('artist').textContent=s.artist;
+  const a=$('art');a.hidden=true;a.onload=()=>a.hidden=false;a.src='https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg';
   [...$('list').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-current',k===i));
 }
 function list(){
-  $('week').textContent=day(PLAYLIST[w].date)+' 플레이리스트';
-  $('list').replaceChildren(...PLAYLIST[w].songs.map((s,k)=>{
+  $('week').textContent=day(weeks[w].date)+' 플레이리스트';
+  $('list').replaceChildren(...songs().map((s,k)=>{
     const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),r=document.createElement('span');
-    t.textContent=s.title;r.textContent=s.artist||'';b.append(t,r);b.onclick=()=>go(k);li.append(b);return li}));
-  $('weeks').hidden=PLAYLIST.length<2;
-  $('weeks').replaceChildren(...PLAYLIST.map((p,k)=>{
+    t.textContent=s.title;r.textContent=s.artist;b.append(t,r);b.onclick=()=>{i=k;show();start()};li.append(b);return li}));
+  $('weeks').hidden=weeks.length<2;
+  $('weeks').replaceChildren(...weeks.map((p,k)=>{
     const b=document.createElement('button');b.textContent=day(p.date);b.setAttribute('aria-pressed',k===w);
-    b.onclick=()=>{w=k;i=0;stop();list();show()};return b}));
-}
-function stop(){if(ready)player.pauseVideo();state(false)}
-function go(k){
-  const keep=playing;i=(k+PLAYLIST[w].songs.length)%PLAYLIST[w].songs.length;show();
-  if(keep){if(vid(song().link))start();else stop()}
+    b.onclick=()=>{close();w=k;i=0;list();show();history.replaceState(null,'','#'+p.date)};return b}));
 }
 function start(){
-  const id=vid(song().link);$('video').hidden=false;
-  if(!player){
-    loaded=id;
-    player=new YT.Player('yt',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{
-      onReady:()=>{ready=true;player.setVolume(+$('vol').value);if(loaded!==vid(song().link))start();else player.playVideo()},
-      onStateChange:e=>{if(e.data===1)state(true);if(e.data===2)state(false);if(e.data===0)go(i+1)},
-      onError:()=>state(false)}});
-  }else if(ready){if(loaded!==id){loaded=id;player.loadVideoById(id)}else player.playVideo()}
+  $('video').classList.add('open');want=true;
+  if(!ready)return;
+  if(loaded!==song().id){loaded=song().id;started=false;player.loadVideoById(loaded)}
+  else player.playVideo();
 }
-$('play').onclick=e=>{
-  if(!api||!vid(song().link))return;
-  e.preventDefault();playing?player.pauseVideo():start();
-};
+function close(){want=false;$('video').classList.remove('open');if(ready)player.pauseVideo();state(false)}
+function go(k){i=(k+songs().length)%songs().length;show();if($('video').classList.contains('open'))start()}
+function makePlayer(){
+  loaded=song().id;
+  player=new YT.Player('yt',{width:'100%',height:'100%',videoId:loaded,playerVars:{playsinline:1,rel:0},events:{
+    onReady:()=>{ready=true;player.setVolume(+$('vol').value);if(want)start()},
+    onStateChange:e=>{
+      if(e.data===1){started=true;state(true)}
+      if(e.data===2)state(false);
+      if(e.data===0){state(false);if(i<songs().length-1)go(i+1)}
+    },
+    onError:()=>{state(false);if(want)$('artist').textContent='이 영상은 재생할 수 없어요'}}});
+}
+$('play').onclick=()=>{if(playing)player.pauseVideo();else start()};
 $('prev').onclick=()=>go(i-1);
 $('next').onclick=()=>go(i+1);
+$('close').onclick=close;
 $('seek').oninput=e=>{drag=true;fill(e.target,e.target.value)};
-$('seek').onchange=e=>{drag=false;if(ready)player.seekTo(e.target.value/1000*player.getDuration(),true)};
+$('seek').onchange=e=>{drag=false;if(started)player.seekTo(e.target.value/1000*player.getDuration(),true)};
 $('vol').oninput=e=>{fill(e.target,e.target.value);if(ready)player.setVolume(+e.target.value)};
 setInterval(()=>{
-  if(!ready||drag||!player.getDuration())return;
+  if(!started||drag)return;
   const d=player.getDuration(),t=player.getCurrentTime();
+  if(!d)return;
   fill($('seek'),t/d*1000);$('t0').textContent=mmss(t);$('t1').textContent='-'+mmss(d-t);
 },500);
-fill($('seek'),772);fill($('vol'),100);list();show();
-if(PLAYLIST.some(p=>p.songs.some(s=>vid(s.link)))){
-  window.onYouTubeIframeAPIReady=()=>api=true;
+fill($('seek'),772);fill($('vol'),100);
+
+fetch('playlist.txt',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(text=>{
+  const all=parse(text),want=location.hash.slice(1);
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
+  weeks=all.filter(x=>x.date<=today||x.date===want);
+  if(!weeks.length)weeks=all.slice(-1);
+  if(!weeks.length)return;
+  w=Math.max(0,weeks.findIndex(x=>x.date===want));
+  list();show();
+  window.onYouTubeIframeAPIReady=makePlayer;
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
-}
+}).catch(()=>{$('title').textContent='목록을 불러오지 못했어요'});
 }
 </script>
 </body>
