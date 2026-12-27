@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>This Week's Play List</title>
+<meta name="claude:search" content="왕궁중부교회 청년부 주간 플레이리스트. 노을 구름 하늘 위 음악 플레이어 카드에서 이번 주 추천곡을 넘겨 듣고, 아래 목록에서 곡을 고르는 웹페이지. Weekly music playlist player.">
+<meta property="og:title" content="This Week's Play List">
+<meta property="og:description" content="왕궁중부교회 청년부">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#352f2f;--glass:rgba(255,255,255,.66)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:400 20px/1.35 Gaegu,"Apple SD Gothic Neo",sans-serif;background:#898588;overflow-x:clip}
+button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:6px}
+[hidden]{display:none!important}
+
+/* 템플릿: 위치는 모두 원본 1198x1598 기준 비율 */
+.poster{position:relative;width:100%;aspect-ratio:1198/1598;container-type:inline-size;background:url(images/template.jpg) center/100% 100%}
+.poster>*{position:absolute}
+.art{left:19.37%;top:65.71%;width:22.37%;height:12.89%;object-fit:cover}
+.now{left:43.8%;top:65.7%;width:40.6%;height:12.9%;display:flex;flex-direction:column;justify-content:center;gap:.6cqw}
+.now b{font-size:5.6cqw;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.now span{font-size:4.1cqw;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{appearance:none;-webkit-appearance:none;margin:0;background:none;height:2.6%;cursor:pointer}
+.bar::-webkit-slider-runnable-track{height:.45cqw;border-radius:9px;background:linear-gradient(90deg,var(--ink) var(--p),rgba(53,47,47,.18) var(--p))}
+.bar::-moz-range-track{height:.45cqw;border-radius:9px;background:linear-gradient(90deg,var(--ink) var(--p),rgba(53,47,47,.18) var(--p))}
+.bar::-webkit-slider-thumb{-webkit-appearance:none;width:1.6cqw;height:1.3cqw;border-radius:50%;background:var(--ink);margin-top:-.43cqw}
+.bar::-moz-range-thumb{width:1.6cqw;height:1.3cqw;border:0;border-radius:50%;background:var(--ink)}
+#seek{left:19.2%;top:79.42%;width:65%}
+#vol{left:24.3%;top:89.37%;width:53.6%}
+#vol::-webkit-slider-thumb{width:2.3cqw;height:1.8cqw;background:#e4dfdf;border:1px solid #cfc8c8;margin-top:-.68cqw}
+#vol::-moz-range-thumb{width:2.3cqw;height:1.8cqw;background:#e4dfdf;border:1px solid #cfc8c8}
+.time{top:81.05%;font:600 1.45cqw/1.2 Arial,sans-serif;letter-spacing:.03em}
+#t0{left:19%}#t1{right:15.8%}
+.hit{top:82.6%;height:6%;width:14%}
+#prev{left:28.2%}#play{left:44.5%}#next{left:60.9%}
+#play::before{content:"";position:absolute;left:50%;top:50%;width:4.3cqw;height:5.3cqw;transform:translate(-42%,-50%);background:var(--ink);clip-path:polygon(0 0,100% 50%,0 100%)}
+#play.on::before{transform:translate(-50%,-50%);clip-path:polygon(0 0,42% 0,42% 100%,58% 100%,58% 0,100% 0,100% 100%,0 100%,0 0)}
+
+.side{padding:20px 16px 48px}
+.video{aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin-bottom:14px;background:#352f2f}
+.video iframe{display:block;width:100%;height:100%;border:0}
+h1{margin:0 4px 10px;color:#fff;font-size:26px;line-height:1.2}
+ol{list-style:none;margin:0;padding:0;overflow:hidden;background:var(--glass);border-radius:14px}
+li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:56px;padding:9px 18px;text-align:left}
+li b{font-size:22px;word-break:keep-all}
+li span{font-size:19px}
+li button[aria-current=true]{background:rgba(255,255,255,.6)}
+.weeks{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.weeks button{min-height:44px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.32);font-weight:700}
+.weeks button[aria-pressed=true]{background:var(--glass)}
+
+@media(max-width:899px){.poster{-webkit-mask:linear-gradient(#000 95%,transparent);mask:linear-gradient(#000 95%,transparent)}}
+@media(min-width:900px){
+ body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(images/sky.jpg) center/cover}
+ main{min-height:100vh;display:grid;grid-template-columns:auto minmax(0,440px);justify-content:center;align-items:center;gap:56px;padding:28px 40px}
+ .poster{width:min(calc((100vh - 56px)*.7497),50vw,760px);border-radius:14px;overflow:hidden}
+ .side{padding:0}
+ h1{font-size:32px}
+ li button:hover{background:rgba(255,255,255,.4)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <section class="poster" aria-label="왕궁중부교회 청년부 This Week's Play List">
+  <img class="art" id="art" alt="" hidden>
+  <div class="now" aria-live="polite"><b id="title"></b><span id="artist"></span></div>
+  <input class="bar" id="seek" type="range" min="0" max="1000" value="772" aria-label="재생 위치">
+  <span class="time" id="t0">2:00</span><span class="time" id="t1">-1:30</span>
+  <button class="hit" id="prev" aria-label="이전 곡"></button>
+  <a class="hit" id="play" target="_blank" rel="noopener" aria-label="재생"></a>
+  <button class="hit" id="next" aria-label="다음 곡"></button>
+  <input class="bar" id="vol" type="range" min="0" max="100" value="100" aria-label="음량">
+ </section>
+ <section class="side">
+  <div class="video" id="video" hidden><div id="yt"></div></div>
+  <h1 id="week"></h1>
+  <ol id="list"></ol>
+  <div class="weeks" id="weeks" hidden></div>
+ </section>
+</main>
+<script src="playlist.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const vid=l=>(String(l||'').match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/)||[])[1]||'';
+const day=d=>{const[,m,n]=d.split('-');return `${+m}월 ${+n}일`};
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let w=0,i=0,api=false,player=null,ready=false,loaded='',playing=false,drag=false;
+const song=()=>PLAYLIST[w].songs[i];
+const fill=(e,v)=>{e.value=v;e.style.setProperty('--p',v/e.max*100+'%')};
+const state=on=>{playing=on;$('play').classList.toggle('on',on);$('play').setAttribute('aria-label',on?'일시정지':'재생')};
+
+function show(){
+  const s=song(),id=vid(s.link);
+  $('title').textContent=s.title;$('artist').textContent=s.artist||'';
+  $('play').href=id?'https://www.youtube.com/watch?v='+id:'https://www.youtube.com/results?search_query='+encodeURIComponent(s.title+' '+(s.artist||''));
+  const a=$('art');a.hidden=true;a.onload=()=>a.hidden=false;
+  if(id)a.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';else a.removeAttribute('src');
+  [...$('list').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-current',k===i));
+}
+function list(){
+  $('week').textContent=day(PLAYLIST[w].date)+' 플레이리스트';
+  $('list').replaceChildren(...PLAYLIST[w].songs.map((s,k)=>{
+    const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),r=document.createElement('span');
+    t.textContent=s.title;r.textContent=s.artist||'';b.append(t,r);b.onclick=()=>go(k);li.append(b);return li}));
+  $('weeks').hidden=PLAYLIST.length<2;
+  $('weeks').replaceChildren(...PLAYLIST.map((p,k)=>{
+    const b=document.createElement('button');b.textContent=day(p.date);b.setAttribute('aria-pressed',k===w);
+    b.onclick=()=>{w=k;i=0;stop();list();show()};return b}));
+}
+function stop(){if(ready)player.pauseVideo();state(false)}
+function go(k){
+  const keep=playing;i=(k+PLAYLIST[w].songs.length)%PLAYLIST[w].songs.length;show();
+  if(keep){if(vid(song().link))start();else stop()}
+}
+function start(){
+  const id=vid(song().link);$('video').hidden=false;
+  if(!player){
+    loaded=id;
+    player=new YT.Player('yt',{videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0},events:{
+      onReady:()=>{ready=true;player.setVolume(+$('vol').value);if(loaded!==vid(song().link))start();else player.playVideo()},
+      onStateChange:e=>{if(e.data===1)state(true);if(e.data===2)state(false);if(e.data===0)go(i+1)},
+      onError:()=>state(false)}});
+  }else if(ready){if(loaded!==id){loaded=id;player.loadVideoById(id)}else player.playVideo()}
+}
+$('play').onclick=e=>{
+  if(!api||!vid(song().link))return;
+  e.preventDefault();playing?player.pauseVideo():start();
+};
+$('prev').onclick=()=>go(i-1);
+$('next').onclick=()=>go(i+1);
+$('seek').oninput=e=>{drag=true;fill(e.target,e.target.value)};
+$('seek').onchange=e=>{drag=false;if(ready)player.seekTo(e.target.value/1000*player.getDuration(),true)};
+$('vol').oninput=e=>{fill(e.target,e.target.value);if(ready)player.setVolume(+e.target.value)};
+setInterval(()=>{
+  if(!ready||drag||!player.getDuration())return;
+  const d=player.getDuration(),t=player.getCurrentTime();
+  fill($('seek'),t/d*1000);$('t0').textContent=mmss(t);$('t1').textContent='-'+mmss(d-t);
+},500);
+fill($('seek'),772);fill($('vol'),100);list();show();
+if(PLAYLIST.some(p=>p.songs.some(s=>vid(s.link)))){
+  window.onYouTubeIframeAPIReady=()=>api=true;
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
+}
+}
+</script>
+</body>
+</html>
