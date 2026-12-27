@@ -22,7 +22,7 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .art{left:19.37%;top:65.71%;width:22.37%;height:12.89%;object-fit:cover}
 .now{left:43.8%;top:65.7%;width:40.6%;height:12.9%;display:flex;flex-direction:column;justify-content:center;gap:.6cqw}
 .now b{font-size:5.6cqw;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
-.now span{font-size:4.1cqw;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now span{font-size:4.1cqw;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{appearance:none;-webkit-appearance:none;margin:0;background:none;height:2.6%;cursor:pointer}
 .bar::-webkit-slider-runnable-track{height:.45cqw;border-radius:9px;background:linear-gradient(90deg,var(--ink) var(--p),rgba(53,47,47,.18) var(--p))}
 .bar::-moz-range-track{height:.45cqw;border-radius:9px;background:linear-gradient(90deg,var(--ink) var(--p),rgba(53,47,47,.18) var(--p))}
@@ -157,7 +157,7 @@ function makePlayer(){
       if(e.data===2)state(false);
       if(e.data===0){state(false);if(i<songs().length-1)go(i+1)}
     },
-    onError:()=>{state(false);if(want)$('artist').textContent='이 영상은 재생할 수 없어요'}}});
+    onError:()=>{state(false);if(want)$('artist').textContent='재생할 수 없는 영상이에요'}}});
 }
 $('play').onclick=()=>{if(playing)player.pauseVideo();else start()};
 $('prev').onclick=()=>go(i-1);
