@@ -42,11 +42,14 @@ button,a{font:inherit;color:inherit;text-decoration:none;background:none;border:
 .side{padding:20px 16px 48px}
 .video{overflow:hidden;background:#000}
 .video:not(.open){position:absolute;visibility:hidden;pointer-events:none}
-#close{display:none}
+#close,#more,#note{display:none}
+#ext{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#352f2f;color:#fff;font-size:20px}
+#ext b{padding:10px 22px;border-radius:12px;background:#fff;color:var(--ink);font-size:22px}
+li p{grid-column:1/3;margin:0;font-size:18px;line-height:1.35;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
 .video iframe{display:block;width:100%;height:100%;border:0}
 h1{margin:0 4px 10px;color:#fff;font-size:26px;line-height:1.2}
 ol{list-style:none;margin:0;padding:0;overflow:hidden;background:var(--glass);border-radius:14px}
-li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:56px;padding:9px 18px;text-align:left}
+li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;width:100%;min-height:56px;padding:9px 18px;text-align:left}
 li b{font-size:22px;word-break:keep-all}
 li span{font-size:19px}
 li button[aria-current=true]{background:rgba(255,255,255,.6)}
@@ -62,6 +65,10 @@ li button[aria-current=true]{background:rgba(255,255,255,.6)}
  .video,.video:not(.open){position:absolute;left:0;top:18.6cqw;width:100%;height:59.6cqw}
  #close{display:block;position:absolute;right:0;bottom:100%;width:48px;height:48px}
  .video.open{overflow:visible}
+ #more{display:block;max-width:100%;padding:.8cqw 0 1.6cqw;font-size:3.9cqw;line-height:1.2;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-underline-offset:.7cqw;text-decoration-thickness:1px}
+ .noted b{font-size:5cqw;-webkit-line-clamp:1}
+ .noted span{font-size:3.7cqw}
+ #note{display:block;position:absolute;left:5.5cqw;right:5.5cqw;top:18.6cqw;height:60cqw;overflow:auto;padding:5cqw;border-radius:3cqw;background:#f6f3f4;font-size:max(18px,4.8cqw);line-height:1.45;text-align:left;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
  #close::before,#close::after{content:"";position:absolute;left:14px;top:23px;width:20px;height:3px;border-radius:2px;background:#fff;transform:rotate(45deg)}
  #close::after{transform:rotate(-45deg)}
 }
@@ -69,13 +76,14 @@ li button[aria-current=true]{background:rgba(255,255,255,.6)}
  body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(images/sky.jpg) center/cover}
  main{min-height:100vh;display:grid;grid-template-columns:auto minmax(0,440px);justify-content:center;align-content:center;align-items:center;column-gap:56px;padding:28px 40px}
  .poster{grid-row:1/3;width:min(calc((100vh - 56px)*.7497),50vw,760px);border-radius:14px;overflow:hidden}
- .video{grid-column:2;grid-row:1;align-self:end;aspect-ratio:16/9;border-radius:14px;margin-bottom:16px}
- .video:not(.open){width:440px;left:0;top:0}
+ .video{grid-column:2;grid-row:1;align-self:end;position:relative;aspect-ratio:16/9;border-radius:14px;margin-bottom:16px}
+ .video:not(.open){position:absolute;width:440px;left:0;top:0}
  .side{grid-column:2;grid-row:1/3;padding:0}
  .video.open~.side{grid-row:2;align-self:start}
  h1{font-size:32px}
  li button:hover{background:rgba(255,255,255,.4)}
 }
+#ext[hidden],#more[hidden],#note[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -83,7 +91,7 @@ li button[aria-current=true]{background:rgba(255,255,255,.6)}
 <main>
  <section class="poster" aria-label="왕궁중부교회 청년부 This Week's Play List">
   <img class="art" id="art" alt="" hidden>
-  <div class="now" aria-live="polite"><b id="title"></b><span id="artist"></span></div>
+  <div class="now" aria-live="polite"><b id="title"></b><span id="artist"></span><button id="more" hidden></button></div>
   <input class="bar" id="seek" type="range" min="0" max="1000" value="772" aria-label="재생 위치">
   <span class="time" id="t0">2:00</span><span class="time" id="t1">-1:30</span>
   <button class="hit" id="prev" aria-label="이전 곡"></button>
@@ -91,42 +99,30 @@ li button[aria-current=true]{background:rgba(255,255,255,.6)}
   <button class="hit" id="next" aria-label="다음 곡"></button>
   <input class="bar" id="vol" type="range" min="0" max="100" value="100" aria-label="음량">
  </section>
- <div class="video" id="video"><div id="yt"></div><button id="close" aria-label="영상 닫기"></button></div>
+ <div class="video" id="video"><div id="yt"></div><a id="ext" target="_blank" rel="noopener" hidden>이 곡은 유튜브에서만 볼 수 있어요<b>유튜브에서 보기</b></a><button id="close" aria-label="영상 닫기"></button></div>
+ <button id="note" hidden></button>
  <section class="side">
   <h1 id="week"></h1>
   <ol id="list"></ol>
   <div class="weeks" id="weeks" hidden></div>
  </section>
 </main>
+<script src="common.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
-const vid=l=>(String(l||'').match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/)([\w-]{11})/)||[])[1]||'';
-const day=d=>{const[,m,n]=d.split('-');return `${+m}월 ${+n}일`};
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const blocked=new Set();
 let weeks=[],w=0,i=0,player=null,ready=false,want=false,loaded='',playing=false,started=false,drag=false;
 const songs=()=>weeks[w].songs,song=()=>songs()[i];
 const fill=(e,v)=>{e.value=v;e.style.setProperty('--p',v/e.max*100+'%')};
 const state=on=>{playing=on;$('play').classList.toggle('on',on);$('play').setAttribute('aria-label',on?'일시정지':'재생')};
 
-function parse(text){
-  const out=[];
-  for(const raw of text.split(/\r?\n/)){
-    const line=raw.trim();
-    if(!line||line[0]==='#')continue;
-    const d=line.match(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})\.?$/);
-    if(d){out.push({date:[d[1],d[2].padStart(2,'0'),d[3].padStart(2,'0')].join('-'),songs:[]});continue}
-    if(!out.length)continue;
-    const p=line.split('|').map(x=>x.trim()),k=p.findIndex(x=>vid(x));
-    if(k<0)continue;
-    const link=p.splice(k,1)[0];
-    out[out.length-1].songs.push({title:p[0]||'',artist:p[1]||'',id:vid(link)});
-  }
-  return out.filter(x=>x.songs.length).sort((a,b)=>b.date.localeCompare(a.date));
-}
 function show(){
   const s=song();
   $('title').textContent=s.title;$('artist').textContent=s.artist;
+  $('more').textContent=$('note').textContent=s.note;$('more').hidden=!s.note;$('note').hidden=true;
+  $('title').parentNode.classList.toggle('noted',!!s.note);
   const a=$('art');a.hidden=true;a.onload=()=>a.hidden=false;a.src='https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg';
   [...$('list').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-current',k===i));
 }
@@ -134,14 +130,19 @@ function list(){
   $('week').textContent=day(weeks[w].date)+' 플레이리스트';
   $('list').replaceChildren(...songs().map((s,k)=>{
     const li=document.createElement('li'),b=document.createElement('button'),t=document.createElement('b'),r=document.createElement('span');
-    t.textContent=s.title;r.textContent=s.artist;b.append(t,r);b.onclick=()=>{i=k;show();start()};li.append(b);return li}));
+    t.textContent=s.title;r.textContent=s.artist;b.append(t,r);
+    if(s.note){const n=document.createElement('p');n.textContent=s.note;b.append(n)}
+    b.onclick=()=>{i=k;show();start()};li.append(b);return li}));
   $('weeks').hidden=weeks.length<2;
   $('weeks').replaceChildren(...weeks.map((p,k)=>{
     const b=document.createElement('button');b.textContent=day(p.date);b.setAttribute('aria-pressed',k===w);
     b.onclick=()=>{close();w=k;i=0;list();show();history.replaceState(null,'','#'+p.date)};return b}));
 }
 function start(){
+  const id=song().id;
   $('video').classList.add('open');want=true;
+  $('ext').href='https://www.youtube.com/watch?v='+id;$('ext').hidden=!blocked.has(id);
+  if(blocked.has(id)){if(ready)player.pauseVideo();state(false);return}
   if(!ready)return;
   if(loaded!==song().id){loaded=song().id;started=false;player.loadVideoById(loaded)}
   else player.playVideo();
@@ -157,12 +158,14 @@ function makePlayer(){
       if(e.data===2)state(false);
       if(e.data===0){state(false);if(i<songs().length-1)go(i+1)}
     },
-    onError:()=>{state(false);if(want)$('artist').textContent='재생할 수 없는 영상이에요'}}});
+    onError:()=>{blocked.add(loaded);loaded='';started=false;state(false);if(want)start()}}});
 }
 $('play').onclick=()=>{if(playing)player.pauseVideo();else start()};
 $('prev').onclick=()=>go(i-1);
 $('next').onclick=()=>go(i+1);
 $('close').onclick=close;
+$('more').onclick=()=>$('note').hidden=!$('note').hidden;
+$('note').onclick=()=>$('note').hidden=true;
 $('seek').oninput=e=>{drag=true;fill(e.target,e.target.value)};
 $('seek').onchange=e=>{drag=false;if(started)player.seekTo(e.target.value/1000*player.getDuration(),true)};
 $('vol').oninput=e=>{fill(e.target,e.target.value);if(ready)player.setVolume(+e.target.value)};
@@ -176,7 +179,7 @@ fill($('seek'),772);fill($('vol'),100);
 
 fetch('playlist.txt',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(text=>{
   const all=parse(text),want=location.hash.slice(1);
-  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Seoul'});
+  const today=todayKST();
   weeks=all.filter(x=>x.date<=today||x.date===want);
   if(!weeks.length)weeks=all.slice(-1);
   if(!weeks.length)return;
