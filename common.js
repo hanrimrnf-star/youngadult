@@ -24,3 +24,4 @@ function serialize(weeks,old){
   return head.join('\n').trimEnd()+'\n\n'+[...weeks].sort((a,b)=>b.date.localeCompare(a.date)).map(w=>
     w.date+'\n'+w.songs.map(s=>[c(s.title,' ').replace(/^#+/,''),c(s.artist,' '),'https://youtu.be/'+s.id,c(s.note,' <br> ')].join(' | ').replace(/ \| $/,'')).join('\n')).join('\n\n')+'\n';
 }
+const PLAY_URL='playlist.txt',NEWS_URL='news.json',DIR='';
